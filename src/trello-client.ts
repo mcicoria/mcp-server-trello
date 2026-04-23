@@ -347,13 +347,26 @@ export class TrelloClient {
     });
   }
 
-  async moveCard(boardId: string | undefined, cardId: string, listId: string): Promise<TrelloCard> {
+  async moveCard(
+    boardId: string | undefined,
+    cardId: string,
+    listId: string,
+    pos?: 'top' | 'bottom' | number
+  ): Promise<TrelloCard> {
     const effectiveBoardId = boardId || this.defaultBoardId;
     return this.handleRequest(async () => {
       const response = await this.axiosInstance.put(`/cards/${cardId}`, {
         idList: listId,
         ...(effectiveBoardId && { idBoard: effectiveBoardId }),
+        ...(pos !== undefined && { pos }),
       });
+      return response.data;
+    });
+  }
+
+  async reorderCard(cardId: string, pos: 'top' | 'bottom' | number): Promise<TrelloCard> {
+    return this.handleRequest(async () => {
+      const response = await this.axiosInstance.put(`/cards/${cardId}`, { pos });
       return response.data;
     });
   }

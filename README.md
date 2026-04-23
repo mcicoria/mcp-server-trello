@@ -563,7 +563,7 @@ Fetch all cards assigned to the current user.
 
 ### move\_card
 
-Move a card to a different list.
+Move a card to a different list, and optionally set its position within the destination list via the `pos` field (`"top"`, `"bottom"`, or a positive number).
 
 ```typescript
 {
@@ -573,6 +573,20 @@ Move a card to a different list.
 s;   cardId: string,    // ID of the card to move
     listId: string     // ID of the target list
   }
+}
+```
+
+### reorder\_card
+
+Reorder a card within its current list without moving it to a different list. Use `"top"` or `"bottom"` for the ends, or a positive number (typically the average of the two neighbors' `pos` values) to slot between specific cards.
+
+```typescript
+{
+  name: 'reorder_card',
+  arguments: {
+    cardId: string,                 // ID of the card to reorder
+    pos: 'top' | 'bottom' | number  // New position
+  }
 }
 ```
 
