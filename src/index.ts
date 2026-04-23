@@ -243,7 +243,8 @@ class TrelloServer {
       'move_card',
       {
         title: 'Move Card',
-        description: 'Move a card to a different list, potentially on a different board',
+        description:
+          'Move a card to a different list (optionally on another board) and/or set its position within the destination list',
         inputSchema: {
           boardId: z
             .string()
@@ -253,11 +254,45 @@ class TrelloServer {
             ),
           cardId: z.string().describe('ID of the card to move'),
           listId: z.string().describe('ID of the target list'),
+          pos: z
+            .union([z.enum(['top', 'bottom']), z.number().positive()])
+            .optional()
+            .describe(
+              'Position within the target list: "top", "bottom", or a positive number (Trello uses float positions between neighbors)'
+            ),
         },
       },
-      async ({ boardId, cardId, listId }) => {
+      async ({ boardId, cardId, listId, pos }) => {
         try {
-          const card = await this.trelloClient.moveCard(boardId, cardId, listId);
+          const card = await this.trelloClient.moveCard(boardId, cardId, listId, pos);
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(card, null, 2) }],
+          };
+        } catch (error) {
+          return this.handleError(error);
+        }
+      }
+    );
+
+    // Reorder a card within its current list
+    this.server.registerTool(
+      'reorder_card',
+      {
+        title: 'Reorder Card',
+        description:
+          'Reorder a card within its current list without moving it to another list. Use "top", "bottom", or a positive number for a specific slot.',
+        inputSchema: {
+          cardId: z.string().describe('ID of the card to reorder'),
+          pos: z
+            .union([z.enum(['top', 'bottom']), z.number().positive()])
+            .describe(
+              'New position: "top", "bottom", or a positive number (typically the average of two neighbors\' pos values)'
+            ),
+        },
+      },
+      async ({ cardId, pos }) => {
+        try {
+          const card = await this.trelloClient.reorderCard(cardId, pos);
           return {
             content: [{ type: 'text' as const, text: JSON.stringify(card, null, 2) }],
           };
